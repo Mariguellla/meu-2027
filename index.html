@@ -69,6 +69,8 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
 .days button[aria-pressed=true]{background:var(--line);color:var(--txt);font-weight:600}
 .days[hidden]{display:none}
 .edit .days{grid-column:1/-1;margin-top:0}
+.group{color:var(--sub);font-size:13px;font-weight:600;margin-top:14px}
+.group:not(:first-child){border-top:1px dashed var(--sub);padding-top:12px}
 #splash{position:fixed;inset:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:out .4s ease 1.3s forwards}
 #splash img{width:96px;border-radius:22px}
 @keyframes out{to{opacity:0;visibility:hidden}}
@@ -255,7 +257,11 @@ addEventListener('keydown',e=>{
 
 function renderEdits(){
   const box=$('edits');box.textContent='';
-  data.habits.forEach(h=>{
+  [['d','Diários'],['w','Semanais'],['m','Mensais']].forEach(([freq,title])=>{
+  const group=data.habits.filter(h=>h.freq===freq);
+  if(!group.length)return;
+  el('div',{className:'group',textContent:title},box);
+  group.forEach(h=>{
     const r=el('div',{className:'edit'},box);
     const c=el('input',{type:'color',value:h.color,ariaLabel:'Cor'},r);
     const t=el('input',{type:'text',className:'field',value:h.name,ariaLabel:'Nome do hábito'},r);
@@ -274,6 +280,7 @@ function renderEdits(){
       save();renderEdits();render();
     };
     x.onclick=()=>{if(confirm('Remover "'+h.name+'"?')){data.habits=data.habits.filter(y=>y!==h);save();renderEdits();render()}};
+  });
   });
 }
 
