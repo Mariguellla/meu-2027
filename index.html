@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14151a">
+<meta name="theme-color" content="#111110">
 <title>My Habit</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
@@ -11,99 +11,97 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Habit">
 <style>
-:root{color-scheme:dark;--bg:#14151a;--card:#1e2028;--txt:#f1f1f4;--sub:#9a9ca8;--line:#333642}
-*{box-sizing:border-box;margin:0;padding:0}
+:root{color-scheme:dark;--bg:#111110;--txt:#e8e4da;--sub:#85827a;--line:#2a2926;--cond:"Bahnschrift","Roboto Condensed",sans-serif-condensed,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
-body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
 button:disabled{cursor:default;opacity:.3}
 #app{max-width:420px;height:100%;margin:0 auto;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:8px;padding:12px 12px 0}
-.past{display:flex;align-items:center;gap:8px}
+header{display:flex;align-items:center;gap:8px;padding:10px 10px 0}
+.past{display:flex;align-items:center;gap:8px;padding-left:10px}
 .past[hidden]{display:none}
 .actions{margin-left:auto;display:flex;align-items:center}
-.actions button{display:flex;align-items:center;justify-content:center;width:44px;height:44px}
+.actions button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;color:var(--sub)}
 .sub{color:var(--sub);font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-h1{font-size:26px;font-weight:600}
-h2{font-size:15px;font-weight:600}
-.icon{font-size:24px;line-height:1;padding:6px 10px;border-radius:10px}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-nav button{padding:12px 8px;border-radius:12px;color:var(--sub)}
-nav button[aria-selected=true]{background:var(--line);color:var(--txt);font-weight:600}
+h1,h2,.title,.group,nav button{font-family:var(--cond)}
+h1{font-size:28px;font-weight:600}
+h2{font-size:17px;font-weight:600}
+.icon{font-size:24px;line-height:1;padding:6px 10px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}
+nav button{padding:18px 8px 20px;color:var(--sub);font-size:17px;border-top:2px solid transparent;margin-top:-1px}
+nav button[aria-selected=true]{color:var(--txt);border-top-color:var(--txt)}
 #pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #pages::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:12px 16px 40px;scrollbar-width:thin}
-.bar{height:6px;background:var(--line);border-radius:3px;margin:8px 0 14px;overflow:hidden}
-.bar div{height:100%;background:#1D9E75;transition:width .25s}
-.list{display:flex;flex-direction:column;gap:10px}
-.habit{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0 16px;border-radius:16px;border:2px solid var(--c);text-align:left;transition:background .2s}
-.habit b{flex:1;font-weight:500;font-size:17px}
-.mark{width:26px;height:26px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-weight:700}
-.habit[aria-pressed=true]{background:var(--c);color:#fff}
-.habit[aria-pressed=true] .mark{border-color:#fff}
-.weight{border:2px solid var(--c);border-radius:16px;padding:0 16px 14px}
-.weight .top{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;text-align:left}
-.weight b{flex:1;font-weight:500;font-size:17px}
-.weight.on .mark{background:var(--c);color:#fff}
-.weight form{display:flex;gap:8px}
+.page{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:8px 20px 40px;scrollbar-width:thin}
+.title{font-size:28px;white-space:nowrap}
+.title span{font:inherit;font-weight:300;color:var(--sub);margin-left:10px}
+.bar{display:flex;gap:3px;height:4px;margin:14px 0 10px}
+.bar i{flex:1;background:var(--line)}
+.list{display:flex;flex-direction:column}
+.habit,.weight .top{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;text-align:left}
+.habit,.weight{border-bottom:1px solid var(--line)}
+.habit b,.weight b{flex:1;font-weight:400;font-size:18px}
+.mark{order:-1;width:24px;height:24px;border-radius:3px;border:2px solid var(--c);display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--bg)}
+.habit[aria-pressed=true] .mark,.weight.on .mark{background:var(--c)}
+.habit[aria-pressed=true] b,.weight.on b{color:var(--sub)}
+.weight{padding-bottom:14px}
+.weight form{display:flex;gap:16px;margin-left:40px}
 .weight input{flex:1;width:100%}
-.hist{color:var(--sub);font-size:13px;margin-top:8px}
-section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:10px;font-size:12px}
-.day{min-height:42px;border-radius:10px;border:1.5px solid transparent;padding-top:3px}
-.day.sel{border-color:var(--txt)}
-.day.today{background:var(--line)}
-.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:3px}
-.dots i{width:6px;height:6px;border-radius:50%}
-.field{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
-.btn{border:1px solid var(--line);border-radius:10px;padding:8px 14px}
-.add{align-self:center;color:var(--sub);font-size:14px;padding:6px 14px;border:1px dashed var(--line);border-radius:20px}
+.hist{color:var(--sub);font-size:13px;margin:10px 0 0 40px}
+section{border-top:1px solid var(--line);padding:18px 0;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;margin-top:12px;font-size:13px}
+.day{min-height:42px;border-bottom:2px solid transparent;padding-top:4px}
+.day.sel{border-bottom-color:var(--txt)}
+.day.today{font-weight:700}
+.day.full{background:#2e2c27}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:4px}
+.dots i{width:5px;height:5px}
+.field{background:none;border:0;border-bottom:1px solid var(--sub);padding:8px 0;min-width:0}
+select.field{background:var(--bg)}
+.btn{font-weight:600;padding:8px 4px}
+.add{align-self:flex-start;color:var(--sub);font-size:15px;padding:18px 0;margin-left:40px}
 .screen,#menu{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:2}
-.screen>div,#menu>div{max-width:420px;margin:0 auto;padding:20px 16px 40px}
+.screen>div,#menu>div{max-width:420px;margin:0 auto;padding:20px 20px 40px}
 #menu[hidden],.screen[hidden]{display:none}
-.day.full{background:#1D9E7540}
-.edit{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:6px;margin-top:14px;align-items:center}
+.edit{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;margin-top:16px;align-items:center}
 .edit input[type=text]{width:100%}
 .edit select{grid-column:2/-1;grid-row:2}
-.edit button{grid-column:3;grid-row:1}
-.edit input[type=color],#ncolor{width:42px;height:40px;border:0;background:none}
-.days{display:flex;justify-content:space-between;gap:4px;margin-top:10px}
-.days button{flex:1;padding:5px 0;border-radius:8px;border:1px solid var(--line);color:var(--sub);font-size:11px}
-.days button[aria-pressed=true]{background:var(--line);color:var(--txt);font-weight:600}
+.edit button{grid-column:3;grid-row:1;color:var(--sub);font-weight:400}
+.edit input[type=color],#ncolor{width:32px;height:32px;border:0;background:none}
+.days{display:flex;justify-content:space-between;gap:4px;margin-top:12px}
+.days button{flex:1;padding:6px 0;border-bottom:2px solid var(--line);color:var(--sub);font-size:12px}
+.days button[aria-pressed=true]{border-bottom-color:var(--txt);color:var(--txt)}
 .days[hidden]{display:none}
 .edit .days{grid-column:1/-1;margin-top:0}
-.group{color:var(--sub);font-size:13px;font-weight:600;margin-top:14px}
-.group:not(:first-child){border-top:1px dashed var(--sub);padding-top:12px}
-.title{font-size:30px}
-.title span{font-size:14px;font-weight:400;color:var(--sub);margin-left:8px}
-#splash{position:fixed;inset:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:out .4s ease 1.3s forwards}
-#splash img{width:96px;border-radius:22px}
-@keyframes out{to{opacity:0;visibility:hidden}}
+.group{color:var(--sub);font-size:15px;margin-top:16px}
+.group:not(:first-child){border-top:1px dashed var(--sub);padding-top:14px}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><img src="icone-192.png" alt=""></div>
 <div id="app">
   <header>
+    <div class="actions" style="margin-left:0">
+      <button class="icon" id="open" aria-label="Criar e editar hábitos">⋮</button>
+    </div>
     <div class="past" id="past" hidden><span class="sub" id="date"></span><button class="btn" id="back">Voltar para hoje</button></div>
     <div class="actions">
       <button class="icon" id="opencal" aria-label="Calendário"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
-      <button class="icon" id="open" aria-label="Criar e editar hábitos">⋮</button>
     </div>
   </header>
   <div id="pages">
     <div class="page">
-      <h1 class="title" id="count-d" aria-live="polite"></h1><div class="bar"><div id="fill-d"></div></div>
+      <h1 class="title" id="count-d" aria-live="polite"></h1><div class="bar" id="fill-d"></div>
       <div class="list" id="list-d"></div>
     </div>
     <div class="page">
-      <h1 class="title" id="count-w" aria-live="polite"></h1><div class="bar"><div id="fill-w"></div></div>
+      <h1 class="title" id="count-w" aria-live="polite"></h1><div class="bar" id="fill-w"></div>
       <div class="list" id="list-w"></div>
     </div>
     <div class="page">
-      <h1 class="title" id="count-m" aria-live="polite"></h1><div class="bar"><div id="fill-m"></div></div>
+      <h1 class="title" id="count-m" aria-live="polite"></h1><div class="bar" id="fill-m"></div>
       <div class="list" id="list-m"></div>
     </div>
   </div>
@@ -115,14 +113,14 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
     <div class="row"><button class="icon" id="prev" aria-label="Mês anterior">‹</button><h2 id="month"></h2><button class="icon" id="next" aria-label="Próximo mês">›</button></div>
     <div class="grid" id="cal"></div>
   </section>
-  <div class="sub" style="margin-top:12px">Os pontinhos são os hábitos feitos. Dia verde: todos feitos. Toque num dia para ver ou corrigir.</div>
+  <div class="sub" style="margin-top:12px">Toque num dia para corrigir.</div>
 </div></div>
 <div id="menu" hidden><div>
   <div class="row"><h1>Hábitos</h1><button class="btn" id="close">Voltar</button></div>
   <section>
     <h2>Criar hábito</h2>
     <form id="new" style="margin-top:10px">
-      <div class="row"><input type="color" id="ncolor" value="#BA7517" aria-label="Cor"><input class="field" id="nname" placeholder="Nome do hábito" aria-label="Nome do hábito" style="flex:1" required></div>
+      <div class="row"><input type="color" id="ncolor" value="#B07A45" aria-label="Cor"><input class="field" id="nname" placeholder="Nome do hábito" aria-label="Nome do hábito" style="flex:1" required></div>
       <div class="days" id="ndays" role="group" aria-label="Dias da semana"></div>
       <div class="row" style="margin-top:8px"><select class="field" id="nfreq" aria-label="Frequência" style="flex:1"><option value="d">Todos os dias</option><option value="x">Alguns dias</option><option value="w">Toda semana</option><option value="m">Todo mês</option></select><button class="btn">Criar</button></div>
     </form>
@@ -139,14 +137,14 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
 </div></div>
 <script>
 const KEY='meu2027';
-const scale={id:'peso',name:'Pesar na balança',color:'#BA7517',freq:'w',kind:'peso'};
-const review={id:'revisao',name:'Revisão do mês',color:'#639922',freq:'m'};
+const scale={id:'peso',name:'Pesar na balança',color:'#B07A45',freq:'w',kind:'peso'};
+const review={id:'revisao',name:'Revisão do mês',color:'#4F8A83',freq:'m'};
 let data={habits:[
-  {id:'creatina',name:'Creatina',color:'#7F77DD'},
-  {id:'flexoes',name:'10 flexões',color:'#D85A30'},
-  {id:'passos',name:'5.000 passos',color:'#1D9E75'},
-  {id:'leitura',name:'Ler 1 capítulo',color:'#378ADD'},
-  {id:'estudo',name:'Estudar 1 hora',color:'#D4537E'}],done:{},weights:{}};
+  {id:'creatina',name:'Creatina',color:'#D9A21B'},
+  {id:'flexoes',name:'10 flexões',color:'#C4492F'},
+  {id:'passos',name:'5.000 passos',color:'#5E8C4A'},
+  {id:'leitura',name:'Ler 1 capítulo',color:'#3F6FA8'},
+  {id:'estudo',name:'Estudar 1 hora',color:'#A8577A'}],done:{},weights:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.habits)data=s}catch(e){}
 function upgrade(){
   if(data.v===2)return;
@@ -155,6 +153,8 @@ function upgrade(){
   data.v=2;
 }
 upgrade();
+const OLD={'#7f77dd':'#D9A21B','#d85a30':'#C4492F','#1d9e75':'#5E8C4A','#378add':'#3F6FA8','#d4537e':'#A8577A','#ba7517':'#B07A45','#639922':'#4F8A83'};
+data.habits.forEach(h=>h.color=OLD[String(h.color).toLowerCase()]||h.color);
 const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -212,13 +212,13 @@ const due=h=>h.freq!=='d'||!h.days||h.days.includes(parse(sel).getDay());
 function renderList(f){
   const marked=data.done[periodKey(f,sel)]||[];
   const habits=data.habits.filter(h=>h.freq===f&&due(h));
-  const n=habits.filter(h=>marked.includes(h.id)).length;
   const end=monday(sel);end.setDate(end.getDate()+6);
   const title=$('count-'+f);
   title.textContent=f==='d'?'Dia':f==='w'?'Semana':'Mês';
   el('span',{textContent:'('+(f==='d'?br(sel):f==='w'?br(iso(monday(sel)))+' – '+br(iso(end)):parse(sel).toLocaleDateString('pt-BR',{month:'long'}))+')'},title);
   if(!habits.length)el('span',{textContent:'Nenhum hábito ainda'},title);
-  $('fill-'+f).style.width=(habits.length?n/habits.length*100:0)+'%';
+  const bar=$('fill-'+f);bar.textContent='';
+  habits.forEach(h=>{const s=el('i',{},bar);if(marked.includes(h.id))s.style.background=h.color});
   const box=$('list-'+f);box.textContent='';
   habits.forEach(h=>{
     const on=marked.includes(h.id);
@@ -230,7 +230,7 @@ function renderList(f){
     el('span',{className:'mark',textContent:on?'✓':''},b);
     b.onclick=()=>{setMark(h,!on);save();render()};
   });
-  el('button',{className:'add',type:'button',textContent:'+ Novo hábito',onclick:()=>openNew(f)},box);
+  el('button',{className:'add',type:'button',textContent:'+ Novo Hábito',onclick:()=>openNew(f)},box);
 }
 
 function render(){
@@ -334,6 +334,10 @@ $('file').onchange=async e=>{
 function newDay(){const now=iso(new Date());if(now!==today){today=sel=now;view=monthStart(now);render()}}
 setInterval(newDay,60000);
 document.addEventListener('visibilitychange',newDay);
+if(matchMedia('(pointer:fine)').matches){
+  const fit=()=>{document.documentElement.style.zoom=1;document.documentElement.style.zoom=Math.min(innerWidth/384,innerHeight/832)};
+  addEventListener('resize',fit);fit();
+}
 mark(0);render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 </script>
