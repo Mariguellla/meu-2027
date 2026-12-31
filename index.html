@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14151a">
+<title>Meu 2027</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu 2027">
+<style>
+:root{color-scheme:dark;--bg:#14151a;--card:#1e2028;--txt:#f1f1f4;--sub:#9a9ca8;--line:#333642}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+button:disabled{cursor:default;opacity:.3}
+#app{max-width:420px;height:100%;margin:0 auto;display:flex;flex-direction:column}
+header{padding:20px 16px 0}
+.sub{color:var(--sub);font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:26px;font-weight:600}
+h2{font-size:15px;font-weight:600}
+.icon{font-size:24px;line-height:1;padding:6px 10px;border-radius:10px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;background:var(--card);border-radius:12px;padding:4px}
+nav button{padding:8px;border-radius:9px;color:var(--sub)}
+nav button[aria-selected=true]{background:var(--line);color:var(--txt);font-weight:600}
+#pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;min-width:0;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:12px 16px 40px;scrollbar-width:thin}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:8px 0 14px;overflow:hidden}
+.bar div{height:100%;background:#1D9E75;transition:width .25s}
+.list{display:flex;flex-direction:column;gap:10px}
+.habit{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:0 16px;border-radius:16px;border:2px solid var(--c);text-align:left;transition:background .2s}
+.habit b{flex:1;font-weight:500;font-size:17px}
+.mark{width:26px;height:26px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-weight:700}
+.habit[aria-pressed=true]{background:var(--c);color:#fff}
+.habit[aria-pressed=true] .mark{border-color:#fff}
+section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:10px;font-size:12px}
+.day{min-height:42px;border-radius:10px;border:1.5px solid transparent;padding-top:3px}
+.day.sel{border-color:var(--txt)}
+.day.today{background:var(--line)}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:3px}
+.dots i{width:6px;height:6px;border-radius:50%}
+.field{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.btn{border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+#menu{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:2}
+#menu>div{max-width:420px;margin:0 auto;padding:20px 16px 40px}
+#menu[hidden],#back[hidden]{display:none}
+.edit{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:6px;margin-top:14px;align-items:center}
+.edit input[type=text]{width:100%}
+.edit select{grid-column:2;grid-row:2}
+.edit button{grid-column:3;grid-row:1}
+.edit input[type=color],#ncolor{width:42px;height:40px;border:0;background:none}
+#splash{position:fixed;inset:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:out .4s ease 1.3s forwards}
+#splash img{width:96px;border-radius:22px}
+@keyframes out{to{opacity:0;visibility:hidden}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><img src="icone-192.png" alt=""><h1>Meu 2027</h1></div>
+<div id="app">
+  <header>
+    <div class="row">
+      <div><div class="sub" id="date"></div><h1>Meu 2027</h1></div>
+      <div class="row"><button class="btn" id="back" hidden>Hoje</button><button class="icon" id="open" aria-label="Criar e editar hábitos">⋮</button></div>
+    </div>
+    <nav role="tablist"><button role="tab">Dia</button><button role="tab">Semana</button><button role="tab">Mês</button></nav>
+  </header>
+  <div id="pages">
+    <div class="page">
+      <div class="sub" id="count-d" aria-live="polite"></div><div class="bar"><div id="fill-d"></div></div>
+      <div class="list" id="list-d"></div>
+    </div>
+    <div class="page">
+      <div class="sub" id="count-w" aria-live="polite"></div><div class="bar"><div id="fill-w"></div></div>
+      <div class="list" id="list-w"></div>
+      <section id="weightbox">
+        <div class="row"><h2>Peso da semana</h2><span class="sub">em kg</span></div>
+        <form class="row" id="wform" style="margin-top:10px">
+          <input class="field" id="weight" type="number" step="0.1" min="30" max="300" placeholder="kg" style="flex:1" aria-label="Peso em kg" required>
+          <button class="btn">Salvar</button>
+        </form>
+        <div class="sub" id="whist" style="margin-top:10px"></div>
+      </section>
+    </div>
+    <div class="page">
+      <div class="sub" id="count-m" aria-live="polite"></div><div class="bar"><div id="fill-m"></div></div>
+      <div class="list" id="list-m"></div>
+      <section>
+        <div class="row"><button class="icon" id="prev" aria-label="Mês anterior">‹</button><h2 id="month"></h2><button class="icon" id="next" aria-label="Próximo mês">›</button></div>
+        <div class="grid" id="cal"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="menu" hidden><div>
+  <div class="row"><h1>Hábitos</h1><button class="btn" id="close">Voltar</button></div>
+  <section>
+    <h2>Criar hábito</h2>
+    <form id="new" style="margin-top:10px">
+      <div class="row"><input type="color" id="ncolor" value="#BA7517" aria-label="Cor"><input class="field" id="nname" placeholder="Nome do hábito" aria-label="Nome do hábito" style="flex:1" required></div>
+      <div class="row" style="margin-top:8px"><select class="field" id="nfreq" aria-label="Frequência" style="flex:1"><option value="d">Todo dia</option><option value="w">Toda semana</option><option value="m">Todo mês</option></select><button class="btn">Criar</button></div>
+    </form>
+  </section>
+  <section><h2>Meus hábitos</h2><div id="edits"></div></section>
+  <section>
+    <h2>Backup</h2>
+    <div class="row" style="margin-top:10px;justify-content:flex-start">
+      <button class="btn" id="exp">Baixar backup</button>
+      <button class="btn" id="imp">Restaurar</button>
+      <input type="file" id="file" accept=".json" hidden>
+    </div>
+  </section>
+</div></div>
+<script>
+const KEY='meu2027';
+const scale={id:'peso',name:'Pesar na balança',color:'#BA7517',freq:'w',kind:'peso'};
+const review={id:'revisao',name:'Revisão do mês',color:'#639922',freq:'m'};
+let data={habits:[
+  {id:'creatina',name:'Creatina',color:'#7F77DD'},
+  {id:'flexoes',name:'10 flexões',color:'#D85A30'},
+  {id:'passos',name:'5.000 passos',color:'#1D9E75'},
+  {id:'leitura',name:'Ler 1 capítulo',color:'#378ADD'},
+  {id:'estudo',name:'Estudar 1 hora',color:'#D4537E'}],done:{},weights:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.habits)data=s}catch(e){}
+function upgrade(){
+  if(data.v===2)return;
+  data.habits.forEach(h=>h.freq=h.freq||'d');
+  data.habits.push({...scale},{...review});
+  data.v=2;
+}
+upgrade();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const br=s=>s.slice(8)+'/'+s.slice(5,7);
+const monday=s=>{const d=parse(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
+const periodKey=(f,s)=>f==='w'?'w:'+iso(monday(s)):f==='m'?'m:'+s.slice(0,7):s;
+const monthStart=s=>new Date(parse(s).getFullYear(),parse(s).getMonth(),1);
+let today=iso(new Date()),sel=today,view=monthStart(today);
+
+function el(tag,props,parent){const e=Object.assign(document.createElement(tag),props);if(parent)parent.appendChild(e);return e}
+
+function setMark(h,on){
+  const k=periodKey(h.freq,sel);
+  const list=(data.done[k]||[]).filter(x=>x!==h.id);
+  data.done[k]=on?[...list,h.id]:list;
+}
+
+function renderList(f){
+  const marked=data.done[periodKey(f,sel)]||[];
+  const habits=data.habits.filter(h=>h.freq===f);
+  const n=habits.filter(h=>marked.includes(h.id)).length;
+  const end=monday(sel);end.setDate(end.getDate()+6);
+  const when=f==='d'?'':f==='w'?'Semana de '+br(iso(monday(sel)))+' a '+br(iso(end))+' · ':parse(sel).toLocaleDateString('pt-BR',{month:'long'})+' · ';
+  $('count-'+f).textContent=habits.length?when+n+' de '+habits.length:when+'Nenhum hábito. Crie no botão ⋮';
+  $('fill-'+f).style.width=(habits.length?n/habits.length*100:0)+'%';
+  const box=$('list-'+f);box.textContent='';
+  habits.forEach(h=>{
+    const on=marked.includes(h.id);
+    const b=el('button',{className:'habit',type:'button'},box);
+    b.style.setProperty('--c',h.color);
+    b.setAttribute('aria-pressed',on);
+    el('b',{textContent:h.name},b);
+    el('span',{className:'mark',textContent:on?'✓':''},b);
+    b.onclick=()=>{setMark(h,!on);save();render()};
+  });
+}
+
+function render(){
+  const label=parse(sel).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'long'});
+  $('date').textContent=(sel===today?'Hoje, ':'Editando ')+label;
+  $('back').hidden=sel===today;
+  ['d','w','m'].forEach(renderList);
+
+  $('weightbox').hidden=!data.habits.some(h=>h.kind==='peso');
+  const ws=Object.keys(data.weights).sort();
+  $('whist').textContent=ws.slice(-6).map(k=>br(k)+': '+String(data.weights[k]).replace('.',',')+' kg').join('  ·  ');
+
+  $('month').textContent=view.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const cal=$('cal');cal.textContent='';
+  ['S','T','Q','Q','S','S','D'].forEach(t=>el('div',{className:'sub',textContent:t},cal));
+  for(let i=0;i<(view.getDay()+6)%7;i++)el('div',{},cal);
+  const last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+  for(let i=1;i<=last;i++){
+    const k=iso(new Date(view.getFullYear(),view.getMonth(),i));
+    const b=el('button',{type:'button',className:'day'+(k===sel?' sel':'')+(k===today?' today':''),disabled:k>today},cal);
+    el('div',{textContent:i},b);
+    const dots=el('div',{className:'dots'},b);
+    data.habits.filter(h=>h.freq==='d'&&(data.done[k]||[]).includes(h.id)).forEach(h=>el('i',{},dots).style.background=h.color);
+    b.onclick=()=>{sel=k;render();go(0)};
+  }
+}
+
+const pages=$('pages'),tabs=[...document.querySelectorAll('[role=tab]')];
+let tab=0;
+function mark(i){tab=i;tabs.forEach((t,j)=>t.setAttribute('aria-selected',i===j))}
+function go(i){mark(i);pages.scrollTo({left:i*pages.clientWidth,behavior:'smooth'})}
+tabs.forEach((t,i)=>t.onclick=()=>go(i));
+pages.onscroll=()=>{clearTimeout(pages.t);pages.t=setTimeout(()=>mark(Math.round(pages.scrollLeft/pages.clientWidth)),80)};
+addEventListener('resize',()=>pages.scrollLeft=tab*pages.clientWidth);
+addEventListener('keydown',e=>{
+  if(!$('menu').hidden||e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight')go(Math.min(2,tab+1));
+  if(e.key==='ArrowLeft')go(Math.max(0,tab-1));
+});
+
+function renderEdits(){
+  const box=$('edits');box.textContent='';
+  data.habits.forEach(h=>{
+    const r=el('div',{className:'edit'},box);
+    const c=el('input',{type:'color',value:h.color,ariaLabel:'Cor'},r);
+    const t=el('input',{type:'text',className:'field',value:h.name,ariaLabel:'Nome do hábito'},r);
+    const f=el('select',{className:'field',ariaLabel:'Frequência'},r);
+    [['d','Dia'],['w','Semana'],['m','Mês']].forEach(([v,n])=>el('option',{value:v,textContent:n},f));
+    f.value=h.freq;f.disabled=h.kind==='peso';
+    const x=el('button',{type:'button',className:'btn',textContent:'✕',ariaLabel:'Remover'},r);
+    c.onchange=()=>{h.color=c.value;save();render()};
+    t.onchange=()=>{h.name=t.value.trim()||h.name;t.value=h.name;save();render()};
+    f.onchange=()=>{h.freq=f.value;save();render()};
+    x.onclick=()=>{if(confirm('Remover "'+h.name+'"?')){data.habits=data.habits.filter(y=>y!==h);save();renderEdits();render()}};
+  });
+}
+
+$('open').onclick=()=>{renderEdits();$('menu').hidden=false};
+$('close').onclick=()=>$('menu').hidden=true;
+$('back').onclick=()=>{sel=today;view=monthStart(today);render()};
+$('new').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('nname').value.trim();
+  if(!name)return;
+  data.habits.push({id:'h'+Date.now(),name,color:$('ncolor').value,freq:$('nfreq').value});
+  $('nname').value='';save();renderEdits();render();
+};
+$('wform').onsubmit=e=>{
+  e.preventDefault();
+  data.weights[sel]=Number($('weight').value);$('weight').value='';
+  data.habits.filter(h=>h.kind==='peso').forEach(h=>setMark(h,true));
+  save();render();
+};
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+$('exp').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),download:'meu2027-backup-'+today+'.json'});a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  try{const s=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(s.habits)||!s.done||!s.weights)throw 0;
+    if(confirm('Substituir os dados atuais pelo backup?')){data=s;upgrade();save();renderEdits();render()}
+  }catch(x){alert('Arquivo de backup inválido.')}
+  e.target.value='';
+};
+
+function newDay(){const now=iso(new Date());if(now!==today){today=sel=now;view=monthStart(now);render()}}
+setInterval(newDay,60000);
+document.addEventListener('visibilitychange',newDay);
+mark(0);render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
