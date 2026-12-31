@@ -39,6 +39,13 @@ nav button[aria-selected=true]{background:var(--line);color:var(--txt);font-weig
 .mark{width:26px;height:26px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-weight:700}
 .habit[aria-pressed=true]{background:var(--c);color:#fff}
 .habit[aria-pressed=true] .mark{border-color:#fff}
+.weight{border:2px solid var(--c);border-radius:16px;padding:0 16px 14px}
+.weight .top{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;text-align:left}
+.weight b{flex:1;font-weight:500;font-size:17px}
+.weight.on .mark{background:var(--c);color:#fff}
+.weight form{display:flex;gap:8px}
+.weight input{flex:1;width:100%}
+.hist{color:var(--sub);font-size:13px;margin-top:8px}
 section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:10px;font-size:12px}
 .day{min-height:42px;border-radius:10px;border:1.5px solid transparent;padding-top:3px}
@@ -48,6 +55,7 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
 .dots i{width:6px;height:6px;border-radius:50%}
 .field{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
 .btn{border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.add{align-self:center;color:var(--sub);font-size:14px;padding:6px 14px;border:1px dashed var(--line);border-radius:20px}
 #menu{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:2}
 #menu>div{max-width:420px;margin:0 auto;padding:20px 16px 40px}
 #menu[hidden],#back[hidden]{display:none}
@@ -79,14 +87,6 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
     <div class="page">
       <div class="sub" id="count-w" aria-live="polite"></div><div class="bar"><div id="fill-w"></div></div>
       <div class="list" id="list-w"></div>
-      <section id="weightbox">
-        <div class="row"><h2>Peso da semana</h2><span class="sub">em kg</span></div>
-        <form class="row" id="wform" style="margin-top:10px">
-          <input class="field" id="weight" type="number" step="0.1" min="30" max="300" placeholder="kg" style="flex:1" aria-label="Peso em kg" required>
-          <button class="btn">Salvar</button>
-        </form>
-        <div class="sub" id="whist" style="margin-top:10px"></div>
-      </section>
     </div>
     <div class="page">
       <div class="sub" id="count-m" aria-live="polite"></div><div class="bar"><div id="fill-m"></div></div>
@@ -154,6 +154,22 @@ function setMark(h,on){
   data.done[k]=on?[...list,h.id]:list;
 }
 
+function weightCard(h,on,box){
+  const card=el('div',{className:'weight'+(on?' on':'')},box);
+  card.style.setProperty('--c',h.color);
+  const top=el('button',{className:'top',type:'button'},card);
+  top.setAttribute('aria-pressed',on);
+  el('b',{textContent:h.name},top);
+  el('span',{className:'mark',textContent:on?'\u2713':''},top);
+  top.onclick=()=>{setMark(h,!on);save();render()};
+  const form=el('form',{},card);
+  const input=el('input',{className:'field',type:'number',step:'0.1',min:'30',max:'300',placeholder:'Peso em kg',ariaLabel:'Peso em kg',required:true},form);
+  el('button',{className:'btn',textContent:'Salvar'},form);
+  form.onsubmit=e=>{e.preventDefault();data.weights[sel]=Number(input.value);setMark(h,true);save();render()};
+  const ws=Object.keys(data.weights).sort().slice(-4);
+  if(ws.length)el('div',{className:'hist',textContent:ws.map(k=>br(k)+': '+String(data.weights[k]).replace('.',',')+' kg').join('  \u00b7  ')},card);
+}
+
 function renderList(f){
   const marked=data.done[periodKey(f,sel)]||[];
   const habits=data.habits.filter(h=>h.freq===f);
@@ -165,6 +181,7 @@ function renderList(f){
   const box=$('list-'+f);box.textContent='';
   habits.forEach(h=>{
     const on=marked.includes(h.id);
+    if(h.kind==='peso'){weightCard(h,on,box);return}
     const b=el('button',{className:'habit',type:'button'},box);
     b.style.setProperty('--c',h.color);
     b.setAttribute('aria-pressed',on);
@@ -172,6 +189,7 @@ function renderList(f){
     el('span',{className:'mark',textContent:on?'✓':''},b);
     b.onclick=()=>{setMark(h,!on);save();render()};
   });
+  el('button',{className:'add',type:'button',textContent:'+ Novo hábito',onclick:()=>openNew(f)},box);
 }
 
 function render(){
@@ -180,9 +198,7 @@ function render(){
   $('back').hidden=sel===today;
   ['d','w','m'].forEach(renderList);
 
-  $('weightbox').hidden=!data.habits.some(h=>h.kind==='peso');
-  const ws=Object.keys(data.weights).sort();
-  $('whist').textContent=ws.slice(-6).map(k=>br(k)+': '+String(data.weights[k]).replace('.',',')+' kg').join('  ·  ');
+
 
   $('month').textContent=view.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
   const cal=$('cal');cal.textContent='';
@@ -229,7 +245,10 @@ function renderEdits(){
   });
 }
 
-$('open').onclick=()=>{renderEdits();$('menu').hidden=false};
+let quick=false;
+function openMenu(){renderEdits();$('menu').hidden=false;$('menu').scrollTop=0}
+function openNew(f){openMenu();quick=true;$('nfreq').value=f;$('nname').focus()}
+$('open').onclick=()=>{quick=false;openMenu()};
 $('close').onclick=()=>$('menu').hidden=true;
 $('back').onclick=()=>{sel=today;view=monthStart(today);render()};
 $('new').onsubmit=e=>{
@@ -238,12 +257,7 @@ $('new').onsubmit=e=>{
   if(!name)return;
   data.habits.push({id:'h'+Date.now(),name,color:$('ncolor').value,freq:$('nfreq').value});
   $('nname').value='';save();renderEdits();render();
-};
-$('wform').onsubmit=e=>{
-  e.preventDefault();
-  data.weights[sel]=Number($('weight').value);$('weight').value='';
-  data.habits.filter(h=>h.kind==='peso').forEach(h=>setMark(h,true));
-  save();render();
+  if(quick)$('menu').hidden=true;
 };
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
 $('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
