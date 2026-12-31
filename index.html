@@ -64,6 +64,11 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
 .edit select{grid-column:2;grid-row:2}
 .edit button{grid-column:3;grid-row:1}
 .edit input[type=color],#ncolor{width:42px;height:40px;border:0;background:none}
+.days{display:flex;justify-content:space-between;gap:4px;margin-top:10px}
+.days button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);color:var(--sub);font-size:13px}
+.days button[aria-pressed=true]{background:var(--line);color:var(--txt);font-weight:600}
+.days[hidden]{display:none}
+.edit .days{grid-column:1/-1;margin-top:0}
 #splash{position:fixed;inset:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:out .4s ease 1.3s forwards}
 #splash img{width:96px;border-radius:22px}
 @keyframes out{to{opacity:0;visibility:hidden}}
@@ -104,6 +109,7 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
     <h2>Criar hábito</h2>
     <form id="new" style="margin-top:10px">
       <div class="row"><input type="color" id="ncolor" value="#BA7517" aria-label="Cor"><input class="field" id="nname" placeholder="Nome do hábito" aria-label="Nome do hábito" style="flex:1" required></div>
+      <div class="days" id="ndays" role="group" aria-label="Dias da semana"></div>
       <div class="row" style="margin-top:8px"><select class="field" id="nfreq" aria-label="Frequência" style="flex:1"><option value="d">Todo dia</option><option value="w">Toda semana</option><option value="m">Todo mês</option></select><button class="btn">Criar</button></div>
     </form>
   </section>
@@ -170,9 +176,28 @@ function weightCard(h,on,box){
   if(ws.length)el('div',{className:'hist',textContent:ws.map(k=>br(k)+': '+String(data.weights[k]).replace('.',',')+' kg').join('  \u00b7  ')},card);
 }
 
+const WEEK=[1,2,3,4,5,6,0];
+const DAYNAMES=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function dayPicker(box,days,onChange){
+  box.textContent='';
+  WEEK.forEach(n=>{
+    const b=el('button',{type:'button',textContent:'DSTQQSS'[n],ariaLabel:DAYNAMES[n]},box);
+    b.setAttribute('aria-pressed',days.includes(n));
+    b.onclick=()=>{
+      const i=days.indexOf(n);
+      if(i<0)days.push(n);else if(days.length>1)days.splice(i,1);else return;
+      b.setAttribute('aria-pressed',days.includes(n));
+      if(onChange)onChange();
+    };
+  });
+}
+let newDays=[...WEEK];
+function resetDays(){newDays=[...WEEK];dayPicker($('ndays'),newDays);$('ndays').hidden=$('nfreq').value!=='d'}
+const due=h=>h.freq!=='d'||!h.days||h.days.includes(parse(sel).getDay());
+
 function renderList(f){
   const marked=data.done[periodKey(f,sel)]||[];
-  const habits=data.habits.filter(h=>h.freq===f);
+  const habits=data.habits.filter(h=>h.freq===f&&due(h));
   const n=habits.filter(h=>marked.includes(h.id)).length;
   const end=monday(sel);end.setDate(end.getDate()+6);
   const when=f==='d'?'':f==='w'?'Semana de '+br(iso(monday(sel)))+' a '+br(iso(end))+' · ':parse(sel).toLocaleDateString('pt-BR',{month:'long'})+' · ';
@@ -238,16 +263,18 @@ function renderEdits(){
     [['d','Dia'],['w','Semana'],['m','Mês']].forEach(([v,n])=>el('option',{value:v,textContent:n},f));
     f.value=h.freq;f.disabled=h.kind==='peso';
     const x=el('button',{type:'button',className:'btn',textContent:'✕',ariaLabel:'Remover'},r);
+    if(h.freq==='d'){h.days=h.days||[...WEEK];dayPicker(el('div',{className:'days'},r),h.days,()=>{save();render()})}
     c.onchange=()=>{h.color=c.value;save();render()};
     t.onchange=()=>{h.name=t.value.trim()||h.name;t.value=h.name;save();render()};
-    f.onchange=()=>{h.freq=f.value;save();render()};
+    f.onchange=()=>{h.freq=f.value;save();renderEdits();render()};
     x.onclick=()=>{if(confirm('Remover "'+h.name+'"?')){data.habits=data.habits.filter(y=>y!==h);save();renderEdits();render()}};
   });
 }
 
 let quick=false;
-function openMenu(){renderEdits();$('menu').hidden=false;$('menu').scrollTop=0}
-function openNew(f){openMenu();quick=true;$('nfreq').value=f;$('nname').focus()}
+function openMenu(){renderEdits();resetDays();$('menu').hidden=false;$('menu').scrollTop=0}
+function openNew(f){openMenu();quick=true;$('nfreq').value=f;resetDays();$('nname').focus()}
+$('nfreq').onchange=()=>$('ndays').hidden=$('nfreq').value!=='d';
 $('open').onclick=()=>{quick=false;openMenu()};
 $('close').onclick=()=>$('menu').hidden=true;
 $('back').onclick=()=>{sel=today;view=monthStart(today);render()};
@@ -255,8 +282,8 @@ $('new').onsubmit=e=>{
   e.preventDefault();
   const name=$('nname').value.trim();
   if(!name)return;
-  data.habits.push({id:'h'+Date.now(),name,color:$('ncolor').value,freq:$('nfreq').value});
-  $('nname').value='';save();renderEdits();render();
+  data.habits.push({id:'h'+Date.now(),name,color:$('ncolor').value,freq:$('nfreq').value,days:[...newDays]});
+  $('nname').value='';resetDays();save();renderEdits();render();
   if(quick)$('menu').hidden=true;
 };
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
