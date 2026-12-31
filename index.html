@@ -76,6 +76,8 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
 .edit .days{grid-column:1/-1;margin-top:0}
 .group{color:var(--sub);font-size:13px;font-weight:600;margin-top:14px}
 .group:not(:first-child){border-top:1px dashed var(--sub);padding-top:12px}
+.title{font-size:30px}
+.title span{font-size:14px;font-weight:400;color:var(--sub);margin-left:8px}
 #splash{position:fixed;inset:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:out .4s ease 1.3s forwards}
 #splash img{width:96px;border-radius:22px}
 @keyframes out{to{opacity:0;visibility:hidden}}
@@ -93,15 +95,15 @@ section{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
   </header>
   <div id="pages">
     <div class="page">
-      <div class="sub" id="count-d" aria-live="polite"></div><div class="bar"><div id="fill-d"></div></div>
+      <h1 class="title" id="count-d" aria-live="polite"></h1><div class="bar"><div id="fill-d"></div></div>
       <div class="list" id="list-d"></div>
     </div>
     <div class="page">
-      <div class="sub" id="count-w" aria-live="polite"></div><div class="bar"><div id="fill-w"></div></div>
+      <h1 class="title" id="count-w" aria-live="polite"></h1><div class="bar"><div id="fill-w"></div></div>
       <div class="list" id="list-w"></div>
     </div>
     <div class="page">
-      <div class="sub" id="count-m" aria-live="polite"></div><div class="bar"><div id="fill-m"></div></div>
+      <h1 class="title" id="count-m" aria-live="polite"></h1><div class="bar"><div id="fill-m"></div></div>
       <div class="list" id="list-m"></div>
     </div>
   </div>
@@ -212,8 +214,10 @@ function renderList(f){
   const habits=data.habits.filter(h=>h.freq===f&&due(h));
   const n=habits.filter(h=>marked.includes(h.id)).length;
   const end=monday(sel);end.setDate(end.getDate()+6);
-  const when=f==='d'?'':f==='w'?'Semana de '+br(iso(monday(sel)))+' a '+br(iso(end))+' · ':parse(sel).toLocaleDateString('pt-BR',{month:'long'})+' · ';
-  $('count-'+f).textContent=habits.length?when+n+' de '+habits.length:when+'Nenhum hábito. Crie no botão ⋮';
+  const title=$('count-'+f);
+  title.textContent=f==='d'?'Dia':f==='w'?'Semana':'Mês';
+  el('span',{textContent:'('+(f==='d'?br(sel):f==='w'?br(iso(monday(sel)))+' – '+br(iso(end)):parse(sel).toLocaleDateString('pt-BR',{month:'long'}))+')'},title);
+  if(!habits.length)el('span',{textContent:'Nenhum hábito ainda'},title);
   $('fill-'+f).style.width=(habits.length?n/habits.length*100:0)+'%';
   const box=$('list-'+f);box.textContent='';
   habits.forEach(h=>{
