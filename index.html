@@ -43,7 +43,10 @@ nav button[aria-selected=true]{color:var(--txt);border-top-color:var(--txt)}
 .bar i{flex:1;background:var(--line)}
 .list{display:flex;flex-direction:column}
 .habit,.weight .top{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;text-align:left}
-.habit,.weight{border-bottom:1px solid var(--line)}
+.item{display:flex;align-items:flex-start;border-bottom:1px solid var(--line)}
+.item>.habit,.item>.weight{flex:1;min-width:0}
+.item.drag{background:#1f1f1c}
+.grip{flex:none;width:32px;height:60px;margin-right:-8px;color:var(--sub);font-size:22px;cursor:grab;touch-action:none;user-select:none}
 .habit b,.weight b{flex:1;font-weight:400;font-size:18px}
 .mark{order:-1;width:24px;height:24px;border-radius:3px;border:2px solid var(--c);display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--bg)}
 .habit[aria-pressed=true] .mark,.weight.on .mark{background:var(--c)}
@@ -215,6 +218,25 @@ let newDays=[];
 function resetDays(){newDays=[];dayPicker($('ndays'),newDays);$('ndays').hidden=$('nfreq').value!=='x'}
 const due=h=>h.freq!=='d'||!h.days||h.days.includes(parse(sel).getDay());
 
+function addGrip(h,item,box){
+  const g=el('button',{className:'grip',type:'button',textContent:'\u22ee',ariaLabel:'Mover '+h.name},item);
+  g.onpointerdown=e=>{
+    e.preventDefault();item.classList.add('drag');
+    const move=ev=>{
+      const next=[...box.querySelectorAll('.item')].filter(x=>x!==item).find(x=>{const r=x.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
+      const ref=next||box.querySelector('.acts');
+      if(item.nextElementSibling!==ref)box.insertBefore(item,ref);
+    };
+    const end=()=>{
+      removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+      const ids=[...box.querySelectorAll('.item')].map(x=>x.dataset.id),byId=new Map(data.habits.map(x=>[x.id,x]));
+      let i=0;data.habits=data.habits.map(x=>ids.includes(x.id)?byId.get(ids[i++]):x);
+      save();render();
+    };
+    addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  };
+}
+
 function renderList(f){
   const marked=data.done[periodKey(f,sel)]||[];
   const habits=data.habits.filter(h=>h.freq===f&&due(h));
@@ -228,13 +250,15 @@ function renderList(f){
   const box=$('list-'+f);box.textContent='';
   habits.forEach(h=>{
     const on=marked.includes(h.id);
-    if(h.kind==='peso'){weightCard(h,on,box);return}
-    const b=el('button',{className:'habit',type:'button'},box);
+    const item=el('div',{className:'item'},box);item.dataset.id=h.id;
+    if(h.kind==='peso'){weightCard(h,on,item);addGrip(h,item,box);return}
+    const b=el('button',{className:'habit',type:'button'},item);
     b.style.setProperty('--c',h.color);
     b.setAttribute('aria-pressed',on);
     el('b',{textContent:h.name},b);
     el('span',{className:'mark',textContent:on?'✓':''},b);
     b.onclick=()=>{setMark(h,!on);save();render()};
+    addGrip(h,item,box);
   });
   const acts=el('div',{className:'acts'},box);
   el('button',{className:'add',type:'button',textContent:'+ Novo Hábito',onclick:()=>openNew(f)},acts);
