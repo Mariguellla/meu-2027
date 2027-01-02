@@ -63,7 +63,8 @@ section{border-top:1px solid var(--line);padding:18px 0;margin-top:14px}
 .field{background:none;border:0;border-bottom:1px solid var(--sub);padding:8px 0;min-width:0}
 select.field{background:var(--bg)}
 .btn{font-weight:600;padding:8px 4px}
-.add{align-self:flex-start;color:var(--sub);font-size:15px;padding:18px 0;margin-left:40px}
+.acts{display:flex;justify-content:space-between;margin-left:40px}
+.add{color:var(--sub);font-size:15px;padding:18px 0}
 .screen,#menu{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:2}
 .screen>div,#menu>div{max-width:420px;margin:0 auto;padding:20px 20px 40px}
 #menu[hidden],.screen[hidden]{display:none}
@@ -231,7 +232,9 @@ function renderList(f){
     el('span',{className:'mark',textContent:on?'✓':''},b);
     b.onclick=()=>{setMark(h,!on);save();render()};
   });
-  el('button',{className:'add',type:'button',textContent:'+ Novo Hábito',onclick:()=>openNew(f)},box);
+  const acts=el('div',{className:'acts'},box);
+  el('button',{className:'add',type:'button',textContent:'+ Novo Hábito',onclick:()=>openNew(f)},acts);
+  if(habits.length)el('button',{className:'add',type:'button',textContent:'Apagar Hábito',onclick:openDelete},acts);
 }
 
 function render(){
@@ -286,7 +289,7 @@ function renderEdits(){
     [['d','Todos os dias'],['x','Alguns dias'],['w','Semana'],['m','Mês']].forEach(([v,n])=>el('option',{value:v,textContent:n},f));
     const some=h.freq==='d'&&h.days&&h.days.length<7;
     f.value=some||h.pick?'x':h.freq;f.disabled=h.kind==='peso';
-    const x=el('button',{type:'button',className:'btn',textContent:'✕',ariaLabel:'Remover'},r);
+    const x=el('button',{type:'button',className:'btn',textContent:'Apagar',ariaLabel:'Apagar '+h.name},r);
     if(f.value==='x')dayPicker(el('div',{className:'days'},r),h.days,()=>{save();render()},1);
     c.onchange=()=>{h.color=c.value;save();render()};
     t.onchange=()=>{h.name=t.value.trim()||h.name;t.value=h.name;save();render()};
@@ -296,7 +299,7 @@ function renderEdits(){
       if(h.pick)h.days=h.days||[...WEEK];else h.days=[...WEEK];
       save();renderEdits();render();
     };
-    x.onclick=()=>{if(confirm('Remover "'+h.name+'"?')){data.habits=data.habits.filter(y=>y!==h);save();renderEdits();render()}};
+    x.onclick=()=>{if(confirm('Apagar "'+h.name+'"?')){data.habits=data.habits.filter(y=>y!==h);save();renderEdits();render()}};
   });
   });
 }
@@ -304,6 +307,7 @@ function renderEdits(){
 let quick=false;
 function openMenu(){renderEdits();resetDays();$('menu').hidden=false;$('menu').scrollTop=0}
 function openNew(f){openMenu();quick=true;$('nfreq').value=f;resetDays();$('nname').focus()}
+function openDelete(){quick=false;openMenu();$('edits').parentElement.scrollIntoView()}
 $('nfreq').onchange=()=>$('ndays').hidden=$('nfreq').value!=='x';
 $('open').onclick=()=>{quick=false;openMenu()};
 $('close').onclick=()=>$('menu').hidden=true;
