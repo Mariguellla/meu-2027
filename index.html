@@ -45,7 +45,13 @@ nav button[aria-selected=true]{color:var(--txt);border-top-color:var(--txt)}
 .habit,.weight .top{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;text-align:left}
 .item{display:flex;align-items:flex-start;border-bottom:1px solid var(--line)}
 .item>.habit,.item>.weight{flex:1;min-width:0}
-.item.drag{background:#1f1f1c}
+.item{position:relative;transition:scale .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,background-color .18s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.list.sorting .item{transition:transform .24s cubic-bezier(.2,.8,.2,1),scale .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,background-color .18s}
+.list.sorting .item.lift{transition:scale .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,background-color .18s}
+.list.sorting .item.settle{transition:transform .22s cubic-bezier(.2,.8,.2,1),scale .22s,box-shadow .22s,background-color .22s}
+.item.lift{z-index:5;scale:1.04;background:#23231f;border-radius:10px;border-bottom-color:transparent;box-shadow:0 14px 30px #000b,0 3px 8px #0008}
+.item.lift .grip{color:var(--txt);cursor:grabbing}
+.item>.habit,.item>.weight{padding-left:4px}
 .grip{flex:none;width:32px;height:60px;margin-right:-8px;color:var(--sub);font-size:22px;cursor:grab;touch-action:none;user-select:none}
 .habit b,.weight b{flex:1;font-weight:400;font-size:18px}
 .mark{order:-1;width:24px;height:24px;border-radius:3px;border:2px solid var(--c);display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--bg)}
@@ -218,25 +224,70 @@ let newDays=[];
 function resetDays(){newDays=[];dayPicker($('ndays'),newDays);$('ndays').hidden=$('nfreq').value!=='x'}
 const due=h=>h.freq!=='d'||!h.days||h.days.includes(parse(sel).getDay());
 
+let dragging=false;
+document.addEventListener('touchmove',e=>{if(dragging)e.preventDefault()},{passive:false});
+function startDrag(item,box,pointerId,y0){
+  if(dragging)return;
+  dragging=true;
+  const items=[...box.querySelectorAll('.item')],from=items.indexOf(item);
+  const tops=items.map(x=>x.offsetTop),hs=items.map(x=>x.offsetHeight),h=hs[from],last=items.length-1;
+  const scale=item.getBoundingClientRect().height/h||1;
+  const page=box.closest('.page'),scroll0=page.scrollTop;
+  let y=y0,to=from,frame;
+  box.classList.add('sorting');item.classList.add('lift');
+  if(navigator.vibrate)navigator.vibrate(12);
+  const update=()=>{
+    let dy=(y-y0)/scale+page.scrollTop-scroll0;
+    dy=Math.max(tops[0]-tops[from]-8,Math.min(tops[last]+hs[last]-tops[from]-h+8,dy));
+    item.style.transform='translateY('+dy+'px)';
+    const top=tops[from]+dy,bottom=top+h;
+    let next=from;
+    for(let i=from+1;i<=last;i++)if(bottom>tops[i]+hs[i]/2)next=i;
+    for(let i=from-1;i>=0;i--)if(top<tops[i]+hs[i]/2)next=i;
+    if(next!==to&&navigator.vibrate)navigator.vibrate(5);
+    to=next;
+    items.forEach((x,i)=>{if(i!==from)x.style.transform='translateY('+(i>from&&i<=to?-h:i<from&&i>=to?h:0)+'px)'});
+  };
+  const auto=()=>{
+    const r=page.getBoundingClientRect(),edge=60;
+    const v=y<r.top+edge?-6:y>r.bottom-edge?6:0;
+    if(v){const s=page.scrollTop;page.scrollTop+=v;if(page.scrollTop!==s)update()}
+    frame=requestAnimationFrame(auto);
+  };
+  const move=e=>{if(e.pointerId!==pointerId)return;y=e.clientY;update()};
+  const end=e=>{
+    if(e.pointerId!==pointerId)return;
+    removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+    cancelAnimationFrame(frame);
+    const target=to>from?tops[to]+hs[to]-h-tops[from]:tops[to]-tops[from];
+    item.classList.add('settle');item.classList.remove('lift');
+    item.style.transform='translateY('+target+'px)';
+    setTimeout(()=>{
+      const ids=items.map(x=>x.dataset.id);ids.splice(to,0,...ids.splice(from,1));
+      const byId=new Map(data.habits.map(x=>[x.id,x]));
+      let i=0;data.habits=data.habits.map(x=>ids.includes(x.id)?byId.get(ids[i++]):x);
+      box.classList.remove('sorting');dragging=false;save();render();
+    },230);
+  };
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  update();frame=requestAnimationFrame(auto);
+}
 function addGrip(h,item,box){
   const g=el('button',{className:'grip',type:'button',textContent:'\u22ee',ariaLabel:'Mover '+h.name},item);
-  g.onpointerdown=e=>{
-    e.preventDefault();item.classList.add('drag');
-    const move=ev=>{
-      const next=[...box.querySelectorAll('.item')].filter(x=>x!==item).find(x=>{const r=x.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
-      const ref=next||box.querySelector('.acts');
-      if(item.nextElementSibling!==ref)box.insertBefore(item,ref);
-    };
-    const end=()=>{
-      removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
-      const ids=[...box.querySelectorAll('.item')].map(x=>x.dataset.id),byId=new Map(data.habits.map(x=>[x.id,x]));
-      let i=0;data.habits=data.habits.map(x=>ids.includes(x.id)?byId.get(ids[i++]):x);
-      save();render();
-    };
-    addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
-  };
+  g.onpointerdown=e=>{if(e.button)return;e.preventDefault();startDrag(item,box,e.pointerId,e.clientY)};
+  const face=item.querySelector('.habit,.weight .top');
+  let timer,x0,y0,held=false;
+  const cancel=()=>clearTimeout(timer);
+  face.addEventListener('pointerdown',e=>{
+    held=false;if(e.button)return;
+    x0=e.clientX;y0=e.clientY;
+    timer=setTimeout(()=>{held=true;startDrag(item,box,e.pointerId,y0)},320);
+  });
+  face.addEventListener('pointermove',e=>{if(!held&&Math.hypot(e.clientX-x0,e.clientY-y0)>8)cancel()});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>face.addEventListener(n,cancel));
+  item.addEventListener('click',e=>{if(held){e.stopPropagation();e.preventDefault();held=false}},true);
+  item.oncontextmenu=e=>e.preventDefault();
 }
-
 function renderList(f){
   const marked=data.done[periodKey(f,sel)]||[];
   const habits=data.habits.filter(h=>h.freq===f&&due(h));
