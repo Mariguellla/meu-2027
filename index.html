@@ -70,9 +70,10 @@ select.field{background:var(--bg)}
 #menu[hidden],.screen[hidden]{display:none}
 .edit{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;margin-top:16px;align-items:center}
 .edit input[type=text]{width:100%}
-.edit select{grid-column:2/-1;grid-row:2}
+.pair{grid-column:2/-1;grid-row:2;display:flex;gap:16px}
+.pair select{flex:1;min-width:0}
 .edit button{grid-column:3;grid-row:1;color:var(--sub);font-weight:400}
-.edit input[type=color],#ncolor{width:32px;height:32px;border:0;background:none}
+.sw{width:18px;height:18px;border-radius:3px;justify-self:center;flex:none}
 .days{display:flex;justify-content:space-between;gap:4px;margin-top:12px}
 .days button{flex:1;padding:6px 0;border-bottom:2px solid var(--line);color:var(--sub);font-size:12px}
 .days button[aria-pressed=true]{border-bottom-color:var(--txt);color:var(--txt)}
@@ -122,9 +123,9 @@ select.field{background:var(--bg)}
   <section>
     <h2>Criar hábito</h2>
     <form id="new" style="margin-top:10px">
-      <div class="row"><input type="color" id="ncolor" value="#B07A45" aria-label="Cor"><input class="field" id="nname" placeholder="Nome do hábito" aria-label="Nome do hábito" style="flex:1" required></div>
+      <div class="row"><i class="sw" id="nsw"></i><input class="field" id="nname" placeholder="Nome do hábito" aria-label="Nome do hábito" style="flex:1" required></div>
       <div class="days" id="ndays" role="group" aria-label="Dias da semana"></div>
-      <div class="row" style="margin-top:8px"><select class="field" id="nfreq" aria-label="Frequência" style="flex:1"><option value="d">Todos os dias</option><option value="x">Alguns dias</option><option value="w">Toda semana</option><option value="m">Todo mês</option></select><button class="btn">Criar</button></div>
+      <div class="row" style="margin-top:8px"><select class="field" id="ncat" aria-label="Categoria" style="flex:1"></select><select class="field" id="nfreq" aria-label="Frequência" style="flex:1"><option value="d">Todos os dias</option><option value="x">Alguns dias</option><option value="w">Toda semana</option><option value="m">Todo mês</option></select><button class="btn">Criar</button></div>
     </form>
   </section>
   <section><h2>Meus hábitos</h2><div id="edits"></div></section>
@@ -155,8 +156,11 @@ function upgrade(){
   data.v=2;
 }
 upgrade();
-const OLD={'#7f77dd':'#D9A21B','#d85a30':'#C4492F','#1d9e75':'#5E8C4A','#378add':'#3F6FA8','#d4537e':'#A8577A','#ba7517':'#B07A45','#639922':'#4F8A83'};
-data.habits.forEach(h=>h.color=OLD[String(h.color).toLowerCase()]||h.color);
+const CATS={Corpo:'#c4492f','Saúde':'#5e8c4a',Sono:'#3f6fa8',Estudo:'#d9a21b',Casa:'#b07a45','Cabeça':'#a8577a',Vida:'#4f8a83',Outro:'#85827a'};
+const DEFCAT={creatina:'Saúde',flexoes:'Corpo',passos:'Corpo',leitura:'Estudo',estudo:'Estudo',peso:'Saúde',revisao:'Cabeça'};
+const categorize=()=>data.habits.forEach(h=>{if(!CATS[h.cat])h.cat=DEFCAT[h.id]||'Outro';h.color=CATS[h.cat]});
+categorize();
+const catOptions=s=>Object.keys(CATS).forEach(n=>el('option',{value:n,textContent:n},s));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -283,15 +287,17 @@ function renderEdits(){
   el('div',{className:'group',textContent:title},box);
   group.forEach(h=>{
     const r=el('div',{className:'edit'},box);
-    const c=el('input',{type:'color',value:h.color,ariaLabel:'Cor'},r);
+    const c=el('i',{className:'sw'},r);c.style.background=h.color;
     const t=el('input',{type:'text',className:'field',value:h.name,ariaLabel:'Nome do hábito'},r);
-    const f=el('select',{className:'field',ariaLabel:'Frequência'},r);
+    const pair=el('div',{className:'pair'},r);
+    const k=el('select',{className:'field',ariaLabel:'Categoria'},pair);catOptions(k);k.value=h.cat;
+    const f=el('select',{className:'field',ariaLabel:'Frequência'},pair);
     [['d','Todos os dias'],['x','Alguns dias'],['w','Semana'],['m','Mês']].forEach(([v,n])=>el('option',{value:v,textContent:n},f));
     const some=h.freq==='d'&&h.days&&h.days.length<7;
     f.value=some||h.pick?'x':h.freq;f.disabled=h.kind==='peso';
     const x=el('button',{type:'button',className:'btn',textContent:'Apagar',ariaLabel:'Apagar '+h.name},r);
     if(f.value==='x')dayPicker(el('div',{className:'days'},r),h.days,()=>{save();render()},1);
-    c.onchange=()=>{h.color=c.value;save();render()};
+    k.onchange=()=>{h.cat=k.value;h.color=CATS[k.value];save();renderEdits();render()};
     t.onchange=()=>{h.name=t.value.trim()||h.name;t.value=h.name;save();render()};
     f.onchange=()=>{
       h.pick=f.value==='x';
@@ -308,6 +314,10 @@ let quick=false;
 function openMenu(){renderEdits();resetDays();$('menu').hidden=false;$('menu').scrollTop=0}
 function openNew(f){openMenu();quick=true;$('nfreq').value=f;resetDays();$('nname').focus()}
 function openDelete(){quick=false;openMenu();$('edits').parentElement.scrollIntoView()}
+catOptions($('ncat'));
+const showCat=()=>$('nsw').style.background=CATS[$('ncat').value];
+function resetCat(){$('ncat').value='Outro';showCat()}
+$('ncat').onchange=showCat;resetCat();
 $('nfreq').onchange=()=>$('ndays').hidden=$('nfreq').value!=='x';
 $('open').onclick=()=>{quick=false;openMenu()};
 $('close').onclick=()=>$('menu').hidden=true;
@@ -320,8 +330,8 @@ $('new').onsubmit=e=>{
   if(!name)return;
   const kind=$('nfreq').value;
   if(kind==='x'&&!newDays.length){alert('Escolha pelo menos um dia.');return}
-  data.habits.push({id:'h'+Date.now(),name,color:$('ncolor').value,freq:kind==='x'?'d':kind,days:kind==='x'?[...newDays]:[...WEEK]});
-  $('nname').value='';resetDays();save();renderEdits();render();
+  data.habits.push({id:'h'+Date.now(),name,cat:$('ncat').value,color:CATS[$('ncat').value],freq:kind==='x'?'d':kind,days:kind==='x'?[...newDays]:[...WEEK]});
+  $('nname').value='';resetCat();resetDays();save();renderEdits();render();
   if(quick)$('menu').hidden=true;
 };
 $('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
@@ -331,7 +341,7 @@ $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   try{const s=JSON.parse(await e.target.files[0].text());
     if(!Array.isArray(s.habits)||!s.done||!s.weights)throw 0;
-    if(confirm('Substituir os dados atuais pelo backup?')){data=s;upgrade();save();renderEdits();render()}
+    if(confirm('Substituir os dados atuais pelo backup?')){data=s;upgrade();categorize();save();renderEdits();render()}
   }catch(x){alert('Arquivo de backup inválido.')}
   e.target.value='';
 };
